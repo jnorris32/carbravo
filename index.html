@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>CarBravo Packet Filler</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Private dealership tool</p>
+        <h1>CarBravo Packet Filler</h1>
+        <p class="hero-copy">Upload a CarBravo PDF packet, confirm the extracted vehicle details, and download a completed packet. PDF processing happens locally in this browser.</p>
+      </div>
+      <button id="resetButton" class="secondary" type="button">Reset</button>
+    </header>
+
+    <main class="shell">
+      <section class="steps" aria-label="Workflow steps">
+        <article class="step-card active">
+          <span>1</span>
+          <strong>Upload PDF</strong>
+          <small>Drag in a packet or browse.</small>
+        </article>
+        <article class="step-card">
+          <span>2</span>
+          <strong>Confirm Info</strong>
+          <small>Correct vehicle, customer, and warranty details.</small>
+        </article>
+        <article class="step-card">
+          <span>3</span>
+          <strong>Generate PDF</strong>
+          <small>Fill fields or stamp text locally.</small>
+        </article>
+      </section>
+
+      <section class="panel upload-panel">
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload or drag PDF packet">
+          <input id="pdfInput" type="file" accept="application/pdf,.pdf" />
+          <div class="upload-icon">PDF</div>
+          <h2>Upload CarBravo packet</h2>
+          <p>Drop a PDF here, or click to choose a file.</p>
+          <small id="fileStatus">No PDF loaded yet.</small>
+        </div>
+      </section>
+
+      <section class="grid two-columns">
+        <form id="packetForm" class="panel" autocomplete="off">
+          <div class="section-heading">
+            <p class="eyebrow">Step 2</p>
+            <h2>Confirm packet information</h2>
+          </div>
+
+          <div id="warningList" class="warnings" hidden></div>
+
+          <fieldset>
+            <legend>Vehicle details</legend>
+            <div class="field-grid">
+              <label>VIN <input id="vin" data-pdf-field="VIN" type="text" /></label>
+              <label>Stock # <input id="stockNumber" data-pdf-field="JUST_STOCK_NUMBER" type="text" /></label>
+              <label>Year <input id="year" data-pdf-field="YEAR" inputmode="numeric" type="text" /></label>
+              <label>Make <input id="make" data-pdf-field="MAKE" type="text" /></label>
+              <label>Model <input id="model" data-pdf-field="MODEL" type="text" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Dealership details copied from the packet</legend>
+            <div class="field-grid">
+              <label>Dealership <input id="dealerName" data-pdf-field="DEALER_NAME" type="text" value="LAFONTAINE BUICK GMC, INC." /></label>
+              <label>Dealership BAC <input id="dealerId" data-pdf-field="DEALER_ID" type="text" value="312205" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Manual sales desk inputs</legend>
+            <div class="field-grid">
+              <label>Vehicle mileage <input id="mileage" inputmode="numeric" type="text" /></label>
+              <label>Customer name <input id="customerName" type="text" /></label>
+              <label>Sale date <small>Leave blank to use today.</small><input id="saleDate" type="date" /></label>
+              <label>Today's date <small>Leave blank to use today.</small><input id="todayDate" type="date" /></label>
+              <label>Sales consultant <input id="salesConsultant" type="text" value="Jacob Norris" /></label>
+            </div>
+            <div class="choice-grid" role="group" aria-label="Warranty choices">
+              <label class="choice"><span>GM vehicle?</span><select id="isGm"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+              <label class="choice"><span>Factory bumper-to-bumper warranty remains?</span><select id="factoryWarranty"><option value="">Choose...</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+            </div>
+            <details id="optionalWarrantyDetails" class="optional-details">
+              <summary>Optional factory-warranty details to fill if you know them</summary>
+              <div id="factoryRemainingFields" class="field-grid subtle-box">
+                <label>Original in-service/title date <input id="inServiceDate" type="date" /></label>
+                <label>Remaining factory warranty months <input id="remainingMonths" inputmode="numeric" type="text" /></label>
+                <label>Remaining factory warranty miles <input id="remainingMiles" inputmode="numeric" type="text" /></label>
+              </div>
+            </details>
+          </fieldset>
+        </form>
+
+        <aside class="panel output-panel">
+          <div class="section-heading">
+            <p class="eyebrow">Step 3</p>
+            <h2>Calculated outputs</h2>
+          </div>
+          <dl id="calculationList" class="calculations"></dl>
+          <button id="downloadButton" class="primary" type="button" disabled>Download Completed PDF</button>
+          <p id="downloadStatus" class="status-message"></p>
+        </aside>
+      </section>
+
+      <section class="panel debug-panel">
+        <div class="debug-header">
+          <div>
+            <p class="eyebrow">Debug</p>
+            <h2>PDF form fields</h2>
+            <p>Use this when the packet looks uncopyable but hidden fields may still exist.</p>
+          </div>
+          <button id="listFieldsButton" class="secondary" type="button" disabled>List all PDF form fields</button>
+        </div>
+        <pre id="debugOutput">Upload a PDF to inspect form fields.</pre>
+      </section>
+    </main>
+
+    <footer>
+      <p>Runs as static files. No PDF is uploaded to a server.</p>
+    </footer>
+
+    <script>
+      (function loadPdfLibThenApp() {
+        function loadScript(src, onload, onerror) {
+          var script = document.createElement("script");
+          script.src = src;
+          script.onload = onload;
+          script.onerror = onerror;
+          document.head.appendChild(script);
+        }
+
+        loadScript(
+          "https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js",
+          function () { loadScript("app.js"); },
+          function () { loadScript("pdf-lib.min.js", function () { loadScript("app.js"); }, function () { loadScript("app.js"); }); }
+        );
+      })();
+    </script>
+  </body>
+</html>
